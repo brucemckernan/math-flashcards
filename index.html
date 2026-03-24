@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Math Flashcards</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card-bg: #0f3460;
+    --card-front: #1a1a2e;
+    --accent: #e94560;
+    --accent2: #0f8b8d;
+    --text: #e0e0e0;
+    --muted: #888;
+    --border: #2a2a4a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--surface);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 { font-size: 18px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  #stats { font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+  #filter-bar {
+    background: var(--surface);
+    padding: 8px 12px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #filter-bar::-webkit-scrollbar { display: none; }
+  .filter-btn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+  }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px;
+    gap: 16px;
+  }
+
+  #progress-bar-wrap {
+    width: 100%;
+    max-width: 480px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+  }
+  #progress-bar {
+    height: 4px;
+    background: var(--accent2);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  #card-counter { font-size: 13px; color: var(--muted); }
+
+  #card-scene {
+    width: 100%;
+    max-width: 480px;
+    perspective: 1000px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #card {
+    width: 100%;
+    min-height: 280px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(0.4,0,0.2,1);
+  }
+  #card.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    width: 100%;
+    min-height: 280px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 16px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+  #card-front {
+    background: var(--card-front);
+    border: 1px solid var(--border);
+  }
+  #card-back {
+    background: var(--card-bg);
+    border: 1px solid var(--accent2);
+    transform: rotateY(180deg);
+  }
+
+  .card-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+  }
+  .card-category {
+    font-size: 11px;
+    color: var(--accent2);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .card-front-text {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .card-back-text {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .card-tap-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  #nav {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    max-width: 480px;
+    align-items: center;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+  }
+  .nav-btn:active { transform: scale(0.96); }
+  #btn-shuffle {
+    flex: 0 0 auto;
+    font-size: 16px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  #result-btns {
+    display: none;
+    gap: 12px;
+    width: 100%;
+    max-width: 480px;
+  }
+  #result-btns.visible { display: flex; }
+  .result-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #btn-got-it { background: #2a7a3b; color: #fff; }
+  #btn-again  { background: #7a2a2a; color: #fff; }
+
+  #empty-msg {
+    display: none;
+    color: var(--muted);
+    text-align: center;
+    padding: 40px;
+  }
+
+  .katex { color: var(--text) !important; }
+  .katex-display { margin: 8px 0 !important; }
+
+  @media (max-width: 360px) {
+    .card-face { padding: 20px 16px; }
+    .card-front-text { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Math Flashcards</h1>
+  <div id="stats">0 / 0</div>
+</header>
+
+<div id="filter-bar">
+  <button class="filter-btn active" data-cat="All">All</button>
+  <button class="filter-btn" data-cat="Algebra">Algebra</button>
+  <button class="filter-btn" data-cat="Trigonometry">Trig</button>
+  <button class="filter-btn" data-cat="Calculus 1">Calc 1</button>
+  <button class="filter-btn" data-cat="Calculus 2">Calc 2</button>
+  <button class="filter-btn" data-cat="Calculus 3">Calc 3</button>
+  <button class="filter-btn" data-cat="Linear Algebra">Lin Alg</button>
+</div>
+
+<div id="main">
+  <div id="progress-bar-wrap"><div id="progress-bar" style="width:0%"></div></div>
+  <div id="card-counter">Card 1 of 1</div>
+
+  <div id="card-scene">
+    <div id="card">
+      <div class="card-face" id="card-front">
+        <div class="card-category" id="front-category"></div>
+        <div class="card-front-text" id="front-text"></div>
+        <div class="card-tap-hint">tap to reveal</div>
+      </div>
+      <div class="card-face" id="card-back">
+        <div class="card-label">Answer</div>
+        <div class="card-back-text" id="back-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-btns">
+    <button class="result-btn" id="btn-again">✗ Again</button>
+    <button class="result-btn" id="btn-got-it">✓ Got it</button>
+  </div>
+
+  <div id="nav">
+    <button class="nav-btn" id="btn-prev">←</button>
+    <button class="nav-btn" id="btn-shuffle">⇄ Shuffle</button>
+    <button class="nav-btn" id="btn-next">→</button>
+  </div>
+
+  <div id="empty-msg">No cards in this category.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script>
+const ALL_CARDS = [
+
+// ══════════════════════════════════════════════════════════════
+// ALGEBRA
+// ══════════════════════════════════════════════════════════════
+{cat:"Algebra", front:"Quadratic formula", back:"$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$for $ax^2+bx+c=0$. Discriminant $\\Delta = b^2-4ac$: $>0$ two real roots, $=0$ one, $<0$ complex conjugate pair."},
+{cat:"Algebra", front:"Completing the square", back:"$$ax^2+bx+c = a\\!\\left(x+\\frac{b}{2a}\\right)^{\\!2}+c-\\frac{b^2}{4a}$$"},
+{cat:"Algebra", front:"Difference of squares", back:"$$a^2 - b^2 = (a-b)(a+b)$$"},
+{cat:"Algebra", front:"Sum of cubes", back:"$$a^3+b^3 = (a+b)(a^2-ab+b^2)$$"},
+{cat:"Algebra", front:"Difference of cubes", back:"$$a^3-b^3 = (a-b)(a^2+ab+b^2)$$"},
+{cat:"Algebra", front:"Binomial theorem", back:"$$(a+b)^n = \\sum_{k=0}^{n}\\binom{n}{k}a^{n-k}b^k$$where $\\binom{n}{k}=\\dfrac{n!}{k!(n-k)!}$."},
+{cat:"Algebra", front:"Laws of exponents", back:"$$a^m a^n = a^{m+n}\\qquad \\frac{a^m}{a^n}=a^{m-n}$$$$\\left(a^m\\right)^n = a^{mn}\\qquad a^0=1\\qquad a^{-n}=\\frac{1}{a^n}$$"},
+{cat:"Algebra", front:"Fractional exponent", back:"$$a^{m/n} = \\sqrt[n]{a^m} = \\left(\\sqrt[n]{a}\\right)^m$$"},
+{cat:"Algebra", front:"Logarithm — product rule", back:"$$\\log_b(xy) = \\log_b x + \\log_b y$$"},
+{cat:"Algebra", front:"Logarithm — quotient rule", back:"$$\\log_b\\!\\left(\\frac{x}{y}\\right) = \\log_b x - \\log_b y$$"},
+{cat:"Algebra", front:"Logarithm — power rule", back:"$$\\log_b(x^n) = n\\log_b x$$"},
+{cat:"Algebra", front:"Change of base formula", back:"$$\\log_b x = \\frac{\\ln x}{\\ln b} = \\frac{\\log x}{\\log b}$$"},
+{cat:"Algebra", front:"Natural log — key values", back:"$$\\ln 1 = 0,\\quad \\ln e = 1,\\quad \\ln e^x = x,\\quad e^{\\ln x}=x$$"},
+{cat:"Algebra", front:"Euler's formula", back:"$$e^{i\\theta} = \\cos\\theta + i\\sin\\theta$$Corollaries: $\\;e^{i\\pi}+1=0$, $\\;\\cos\\theta=\\dfrac{e^{i\\theta}+e^{-i\\theta}}{2}$, $\\;\\sin\\theta=\\dfrac{e^{i\\theta}-e^{-i\\theta}}{2i}$"},
+{cat:"Algebra", front:"Geometric series — infinite sum", back:"$$\\sum_{n=0}^{\\infty} ar^n = \\frac{a}{1-r},\\qquad |r|<1$$"},
+{cat:"Algebra", front:"Geometric series — finite sum", back:"$$\\sum_{n=0}^{N-1} ar^n = a\\frac{1-r^N}{1-r}$$"},
+{cat:"Algebra", front:"AM–GM inequality", back:"$$\\frac{a+b}{2} \\ge \\sqrt{ab},\\qquad a,b\\ge 0$$Equality iff $a=b$."},
+{cat:"Algebra", front:"Triangle inequality", back:"$$|a+b| \\le |a|+|b|$$Also: $\\;\\bigl||a|-|b|\\bigr| \\le |a-b|$"},
+{cat:"Algebra", front:"Partial fractions — distinct linear factors", back:"$$\\frac{N(x)}{(x-a)(x-b)} = \\frac{A}{x-a}+\\frac{B}{x-b}$$"},
+{cat:"Algebra", front:"Partial fractions — repeated linear factor", back:"$$\\frac{N(x)}{(x-a)^2} = \\frac{A}{x-a}+\\frac{B}{(x-a)^2}$$"},
+
+// ══════════════════════════════════════════════════════════════
+// TRIGONOMETRY
+// ══════════════════════════════════════════════════════════════
+{cat:"Trigonometry", front:"Pythagorean identities", back:"$$\\sin^2\\theta+\\cos^2\\theta=1$$$$1+\\tan^2\\theta=\\sec^2\\theta$$$$1+\\cot^2\\theta=\\csc^2\\theta$$"},
+{cat:"Trigonometry", front:"Angle addition — sine", back:"$$\\sin(\\alpha\\pm\\beta)=\\sin\\alpha\\cos\\beta\\pm\\cos\\alpha\\sin\\beta$$"},
+{cat:"Trigonometry", front:"Angle addition — cosine", back:"$$\\cos(\\alpha\\pm\\beta)=\\cos\\alpha\\cos\\beta\\mp\\sin\\alpha\\sin\\beta$$"},
+{cat:"Trigonometry", front:"Angle addition — tangent", back:"$$\\tan(\\alpha+\\beta)=\\frac{\\tan\\alpha+\\tan\\beta}{1-\\tan\\alpha\\tan\\beta}$$"},
+{cat:"Trigonometry", front:"Double angle formulas", back:"$$\\sin 2\\theta = 2\\sin\\theta\\cos\\theta$$$$\\cos 2\\theta = \\cos^2\\theta-\\sin^2\\theta = 2\\cos^2\\theta-1 = 1-2\\sin^2\\theta$$$$\\tan 2\\theta = \\frac{2\\tan\\theta}{1-\\tan^2\\theta}$$"},
+{cat:"Trigonometry", front:"Half angle formulas", back:"$$\\sin^2\\theta = \\frac{1-\\cos 2\\theta}{2}\\qquad\\cos^2\\theta = \\frac{1+\\cos 2\\theta}{2}$$$$\\sin\\frac{\\theta}{2}=\\pm\\sqrt{\\frac{1-\\cos\\theta}{2}}$$"},
+{cat:"Trigonometry", front:"Product-to-sum formulas", back:"$$\\sin A\\cos B = \\tfrac{1}{2}[\\sin(A+B)+\\sin(A-B)]$$$$\\cos A\\cos B = \\tfrac{1}{2}[\\cos(A-B)+\\cos(A+B)]$$$$\\sin A\\sin B = \\tfrac{1}{2}[\\cos(A-B)-\\cos(A+B)]$$"},
+{cat:"Trigonometry", front:"Sum-to-product formulas", back:"$$\\sin A+\\sin B = 2\\sin\\!\\tfrac{A+B}{2}\\cos\\!\\tfrac{A-B}{2}$$$$\\cos A+\\cos B = 2\\cos\\!\\tfrac{A+B}{2}\\cos\\!\\tfrac{A-B}{2}$$"},
+{cat:"Trigonometry", front:"Law of sines", back:"$$\\frac{a}{\\sin A}=\\frac{b}{\\sin B}=\\frac{c}{\\sin C}=2R$$where $R$ is the circumradius."},
+{cat:"Trigonometry", front:"Law of cosines", back:"$$c^2 = a^2+b^2-2ab\\cos C$$"},
+{cat:"Trigonometry", front:"Exact trig values", back:"| $\\theta$ | $\\sin$ | $\\cos$ | $\\tan$ |\n|---|---|---|---|\n| $0$ | $0$ | $1$ | $0$ |\n| $\\pi/6$ | $1/2$ | $\\sqrt3/2$ | $1/\\sqrt3$ |\n| $\\pi/4$ | $\\sqrt2/2$ | $\\sqrt2/2$ | $1$ |\n| $\\pi/3$ | $\\sqrt3/2$ | $1/2$ | $\\sqrt3$ |\n| $\\pi/2$ | $1$ | $0$ | undef |"},
+{cat:"Trigonometry", front:"Reciprocal and quotient identities", back:"$$\\csc\\theta=\\frac{1}{\\sin\\theta},\\quad\\sec\\theta=\\frac{1}{\\cos\\theta},\\quad\\cot\\theta=\\frac{1}{\\tan\\theta}$$$$\\tan\\theta=\\frac{\\sin\\theta}{\\cos\\theta},\\quad\\cot\\theta=\\frac{\\cos\\theta}{\\sin\\theta}$$"},
+
+// ══════════════════════════════════════════════════════════════
+// CALCULUS 1
+// ══════════════════════════════════════════════════════════════
+{cat:"Calculus 1", front:"Limit definition of derivative", back:"$$f'(x)=\\lim_{h\\to 0}\\frac{f(x+h)-f(x)}{h}$$"},
+{cat:"Calculus 1", front:"Power rule", back:"$$\\frac{d}{dx}x^n = nx^{n-1}$$Works for all real $n$."},
+{cat:"Calculus 1", front:"Product rule", back:"$$(fg)' = f'g+fg'$$"},
+{cat:"Calculus 1", front:"Quotient rule", back:"$$\\left(\\frac{f}{g}\\right)' = \\frac{f'g-fg'}{g^2}$$"},
+{cat:"Calculus 1", front:"Chain rule", back:"$$\\frac{d}{dx}f(g(x)) = f'(g(x))\\cdot g'(x)$$"},
+{cat:"Calculus 1", front:"Derivatives — exponential & log", back:"$$\\frac{d}{dx}e^x=e^x\\qquad\\frac{d}{dx}a^x=a^x\\ln a$$$$\\frac{d}{dx}\\ln x=\\frac{1}{x}\\qquad\\frac{d}{dx}\\log_a x=\\frac{1}{x\\ln a}$$"},
+{cat:"Calculus 1", front:"Derivatives — trig functions", back:"$$\\frac{d}{dx}\\sin x=\\cos x\\qquad\\frac{d}{dx}\\cos x=-\\sin x$$$$\\frac{d}{dx}\\tan x=\\sec^2 x\\qquad\\frac{d}{dx}\\cot x=-\\csc^2 x$$$$\\frac{d}{dx}\\sec x=\\sec x\\tan x\\qquad\\frac{d}{dx}\\csc x=-\\csc x\\cot x$$"},
+{cat:"Calculus 1", front:"Derivatives — inverse trig", back:"$$\\frac{d}{dx}\\arcsin x=\\frac{1}{\\sqrt{1-x^2}}\\qquad\\frac{d}{dx}\\arccos x=\\frac{-1}{\\sqrt{1-x^2}}$$$$\\frac{d}{dx}\\arctan x=\\frac{1}{1+x^2}\\qquad\\frac{d}{dx}\\text{arcsec}\\,x=\\frac{1}{|x|\\sqrt{x^2-1}}$$"},
+{cat:"Calculus 1", front:"Logarithmic differentiation", back:"To differentiate $y=f(x)^{g(x)}$, take $\\ln$:\n$$\\ln y = g(x)\\ln f(x)$$then differentiate implicitly and multiply by $y$."},
+{cat:"Calculus 1", front:"Implicit differentiation", back:"Differentiate both sides w.r.t. $x$, treating $y$ as a function of $x$.\n$$\\frac{d}{dx}F(x,y)=0 \\implies \\frac{dy}{dx}=-\\frac{F_x}{F_y}$$"},
+{cat:"Calculus 1", front:"Key limits", back:"$$\\lim_{x\\to 0}\\frac{\\sin x}{x}=1\\qquad\\lim_{x\\to 0}\\frac{1-\\cos x}{x}=0$$$$\\lim_{x\\to 0}(1+x)^{1/x}=e\\qquad\\lim_{n\\to\\infty}\\!\\left(1+\\frac{1}{n}\\right)^{\\!n}=e$$"},
+{cat:"Calculus 1", front:"L'Hôpital's rule", back:"If $\\lim\\frac{f}{g}$ is $\\frac{0}{0}$ or $\\frac{\\infty}{\\infty}$ form:\n$$\\lim\\frac{f(x)}{g(x)}=\\lim\\frac{f'(x)}{g'(x)}$$Also handles $0\\cdot\\infty$, $\\infty-\\infty$, $0^0$, $1^\\infty$, $\\infty^0$ after algebraic rewriting."},
+{cat:"Calculus 1", front:"Mean Value Theorem", back:"If $f$ continuous on $[a,b]$, differentiable on $(a,b)$:\n$$\\exists\\, c\\in(a,b):\\quad f'(c)=\\frac{f(b)-f(a)}{b-a}$$"},
+{cat:"Calculus 1", front:"Fundamental Theorem of Calculus — Part 1", back:"$$\\frac{d}{dx}\\int_a^x f(t)\\,dt = f(x)$$Chain rule form: $\\dfrac{d}{dx}\\int_a^{g(x)}\\!f(t)\\,dt = f(g(x))\\,g'(x)$"},
+{cat:"Calculus 1", front:"Fundamental Theorem of Calculus — Part 2", back:"$$\\int_a^b f(x)\\,dx = F(b)-F(a)$$where $F$ is any antiderivative of $f$."},
+{cat:"Calculus 1", front:"Basic antiderivatives", back:"$$\\int x^n\\,dx=\\frac{x^{n+1}}{n+1}+C\\;(n\\ne-1)\\qquad\\int\\frac{1}{x}\\,dx=\\ln|x|+C$$$$\\int e^x\\,dx=e^x+C\\qquad\\int a^x\\,dx=\\frac{a^x}{\\ln a}+C$$"},
+{cat:"Calculus 1", front:"Trig antiderivatives", back:"$$\\int\\sin x\\,dx=-\\cos x+C\\qquad\\int\\cos x\\,dx=\\sin x+C$$$$\\int\\sec^2 x\\,dx=\\tan x+C\\qquad\\int\\csc^2 x\\,dx=-\\cot x+C$$$$\\int\\sec x\\tan x\\,dx=\\sec x+C$$"},
+{cat:"Calculus 1", front:"Antiderivatives — inverse trig forms", back:"$$\\int\\frac{dx}{\\sqrt{a^2-x^2}}=\\arcsin\\frac{x}{a}+C$$$$\\int\\frac{dx}{a^2+x^2}=\\frac{1}{a}\\arctan\\frac{x}{a}+C$$"},
+{cat:"Calculus 1", front:"Second derivative test (1D)", back:"At a critical point $f'(c)=0$:\n- $f''(c)>0$: local minimum\n- $f''(c)<0$: local maximum\n- $f''(c)=0$: inconclusive"},
+
+// ══════════════════════════════════════════════════════════════
+// CALCULUS 2
+// ══════════════════════════════════════════════════════════════
+{cat:"Calculus 2", front:"Integration by parts", back:"$$\\int u\\,dv = uv - \\int v\\,du$$LIATE priority for $u$: **L**og, **I**nverse trig, **A**lgebraic, **T**rig, **E**xponential."},
+{cat:"Calculus 2", front:"Trig substitution — √(a²−x²)", back:"Substitute $x=a\\sin\\theta$, $\\;dx=a\\cos\\theta\\,d\\theta$\n$$\\sqrt{a^2-x^2}=a\\cos\\theta$$"},
+{cat:"Calculus 2", front:"Trig substitution — √(a²+x²)", back:"Substitute $x=a\\tan\\theta$, $\\;dx=a\\sec^2\\theta\\,d\\theta$\n$$\\sqrt{a^2+x^2}=a\\sec\\theta$$"},
+{cat:"Calculus 2", front:"Trig substitution — √(x²−a²)", back:"Substitute $x=a\\sec\\theta$, $\\;dx=a\\sec\\theta\\tan\\theta\\,d\\theta$\n$$\\sqrt{x^2-a^2}=a\\tan\\theta$$"},
+{cat:"Calculus 2", front:"Integrals — more trig", back:"$$\\int\\tan x\\,dx=\\ln|\\sec x|+C$$$$\\int\\cot x\\,dx=\\ln|\\sin x|+C$$$$\\int\\sec x\\,dx=\\ln|\\sec x+\\tan x|+C$$$$\\int\\csc x\\,dx=\\ln|\\csc x-\\cot x|+C$$"},
+{cat:"Calculus 2", front:"Improper integral — ∫₁^∞ x⁻ᵖ dx", back:"$$\\int_1^\\infty \\frac{dx}{x^p}=\\begin{cases}\\dfrac{1}{p-1}&p>1\\\\ \\infty & p\\le 1\\end{cases}$$"},
+{cat:"Calculus 2", front:"Improper integral — ∫₀¹ x⁻ᵖ dx", back:"$$\\int_0^1 \\frac{dx}{x^p}=\\begin{cases}\\dfrac{1}{1-p}&p<1\\\\ \\infty & p\\ge 1\\end{cases}$$"},
+{cat:"Calculus 2", front:"Arc length formula", back:"$$L=\\int_a^b\\sqrt{1+\\left(\\frac{dy}{dx}\\right)^2}\\,dx$$Parametric: $L=\\int_\\alpha^\\beta\\sqrt{(x')^2+(y')^2}\\,dt$"},
+{cat:"Calculus 2", front:"Surface area of revolution (about x-axis)", back:"$$S = 2\\pi\\int_a^b y\\,\\sqrt{1+(y')^2}\\,dx$$"},
+{cat:"Calculus 2", front:"Polar area", back:"$$A = \\frac{1}{2}\\int_\\alpha^\\beta r(\\theta)^2\\,d\\theta$$"},
+{cat:"Calculus 2", front:"Polar arc length", back:"$$L = \\int_\\alpha^\\beta\\sqrt{r^2+\\left(\\frac{dr}{d\\theta}\\right)^2}\\,d\\theta$$"},
+{cat:"Calculus 2", front:"Series — geometric", back:"$$\\sum_{n=0}^\\infty ar^n=\\frac{a}{1-r},\\quad|r|<1$$Diverges for $|r|\\ge 1$."},
+{cat:"Calculus 2", front:"Series — p-series", back:"$$\\sum_{n=1}^\\infty\\frac{1}{n^p}\\quad\\begin{cases}\\text{converges}&p>1\\\\ \\text{diverges}&p\\le 1\\end{cases}$$Harmonic series ($p=1$) diverges."},
+{cat:"Calculus 2", front:"Series — ratio test", back:"$$L=\\lim_{n\\to\\infty}\\left|\\frac{a_{n+1}}{a_n}\\right|$$Converges absolutely if $L<1$; diverges if $L>1$; inconclusive if $L=1$."},
+{cat:"Calculus 2", front:"Series — root test", back:"$$L=\\lim_{n\\to\\infty}\\sqrt[n]{|a_n|}$$Converges absolutely if $L<1$; diverges if $L>1$; inconclusive if $L=1$."},
+{cat:"Calculus 2", front:"Series — alternating series test", back:"$\\sum(-1)^n b_n$ converges if:\n1. $b_n>0$\n2. $b_n$ is decreasing\n3. $\\lim_{n\\to\\infty}b_n=0$\nError bound: $|R_N|\\le b_{N+1}$"},
+{cat:"Calculus 2", front:"Series — integral test", back:"$\\sum_{n=1}^\\infty f(n)$ converges $\\iff$ $\\int_1^\\infty f(x)\\,dx$ converges\n(requires $f$ positive, continuous, decreasing)"},
+{cat:"Calculus 2", front:"Series — comparison test", back:"If $0\\le a_n\\le b_n$:\n- $\\sum b_n$ converges $\\Rightarrow$ $\\sum a_n$ converges\n- $\\sum a_n$ diverges $\\Rightarrow$ $\\sum b_n$ diverges"},
+{cat:"Calculus 2", front:"Series — limit comparison test", back:"If $\\lim_{n\\to\\infty}\\dfrac{a_n}{b_n}=L>0$ (finite), then $\\sum a_n$ and $\\sum b_n$ both converge or both diverge."},
+{cat:"Calculus 2", front:"Power series — radius of convergence", back:"$$R=\\lim_{n\\to\\infty}\\left|\\frac{c_n}{c_{n+1}}\\right|$$Series $\\sum c_n(x-a)^n$ converges for $|x-a|<R$. Check endpoints separately."},
+{cat:"Calculus 2", front:"Taylor series definition", back:"$$f(x)=\\sum_{n=0}^\\infty\\frac{f^{(n)}(a)}{n!}(x-a)^n$$Maclaurin series: $a=0$."},
+{cat:"Calculus 2", front:"Maclaurin series — eˣ", back:"$$e^x = \\sum_{n=0}^\\infty\\frac{x^n}{n!} = 1+x+\\frac{x^2}{2!}+\\frac{x^3}{3!}+\\cdots$$Converges for all $x\\in\\mathbb{R}$."},
+{cat:"Calculus 2", front:"Maclaurin series — sin x and cos x", back:"$$\\sin x = \\sum_{n=0}^\\infty\\frac{(-1)^n x^{2n+1}}{(2n+1)!}=x-\\frac{x^3}{6}+\\frac{x^5}{120}-\\cdots$$$$\\cos x = \\sum_{n=0}^\\infty\\frac{(-1)^n x^{2n}}{(2n)!}=1-\\frac{x^2}{2}+\\frac{x^4}{24}-\\cdots$$"},
+{cat:"Calculus 2", front:"Maclaurin series — 1/(1−x), ln(1+x), arctan x", back:"$$\\frac{1}{1-x}=\\sum_{n=0}^\\infty x^n,\\quad|x|<1$$$$\\ln(1+x)=\\sum_{n=1}^\\infty\\frac{(-1)^{n+1}x^n}{n},\\quad|x|\\le 1,\\,x\\ne -1$$$$\\arctan x=\\sum_{n=0}^\\infty\\frac{(-1)^n x^{2n+1}}{2n+1},\\quad|x|\\le 1$$"},
+{cat:"Calculus 2", front:"Maclaurin series — binomial (1+x)ᵏ", back:"$$(1+x)^k=\\sum_{n=0}^\\infty\\binom{k}{n}x^n,\\quad|x|<1$$where $\\binom{k}{n}=\\dfrac{k(k-1)\\cdots(k-n+1)}{n!}$."},
+{cat:"Calculus 2", front:"Taylor remainder — Lagrange form", back:"$$R_n(x)=\\frac{f^{(n+1)}(c)}{(n+1)!}(x-a)^{n+1}$$for some $c$ between $a$ and $x$."},
+
+// ══════════════════════════════════════════════════════════════
+// CALCULUS 3
+// ══════════════════════════════════════════════════════════════
+{cat:"Calculus 3", front:"Gradient", back:"$$\\nabla f = \\left(\\frac{\\partial f}{\\partial x},\\frac{\\partial f}{\\partial y},\\frac{\\partial f}{\\partial z}\\right)$$Points in direction of steepest ascent; $|\\nabla f|$ = rate of increase."},
+{cat:"Calculus 3", front:"Directional derivative", back:"$$D_{\\mathbf{u}}f = \\nabla f\\cdot\\hat{\\mathbf{u}}$$where $\\hat{\\mathbf{u}}$ is a unit vector. Maximum value $|\\nabla f|$ in direction of $\\nabla f$."},
+{cat:"Calculus 3", front:"Divergence", back:"$$\\nabla\\cdot\\mathbf{F}=\\frac{\\partial P}{\\partial x}+\\frac{\\partial Q}{\\partial y}+\\frac{\\partial R}{\\partial z}$$Measures net outward flux per unit volume. $\\nabla\\cdot\\mathbf{F}>0$: source; $<0$: sink."},
+{cat:"Calculus 3", front:"Curl", back:"$$\\nabla\\times\\mathbf{F}=\\begin{vmatrix}\\mathbf{i}&\\mathbf{j}&\\mathbf{k}\\\\\\partial_x&\\partial_y&\\partial_z\\\\P&Q&R\\end{vmatrix}$$$$=\\left(R_y-Q_z,\\,P_z-R_x,\\,Q_x-P_y\\right)$$"},
+{cat:"Calculus 3", front:"Laplacian", back:"$$\\nabla^2 f = \\frac{\\partial^2 f}{\\partial x^2}+\\frac{\\partial^2 f}{\\partial y^2}+\\frac{\\partial^2 f}{\\partial z^2}$$Harmonic functions satisfy $\\nabla^2 f=0$."},
+{cat:"Calculus 3", front:"Clairaut's theorem (mixed partials)", back:"If $f_{xy}$ and $f_{yx}$ are continuous:\n$$f_{xy}=f_{yx}$$"},
+{cat:"Calculus 3", front:"Tangent plane to z = f(x,y)", back:"$$z-z_0 = f_x(x_0,y_0)(x-x_0)+f_y(x_0,y_0)(y-y_0)$$"},
+{cat:"Calculus 3", front:"Second derivative test (2D)", back:"At critical point with $f_x=f_y=0$:\n$$D = f_{xx}f_{yy}-(f_{xy})^2$$- $D>0$, $f_{xx}>0$: local min\n- $D>0$, $f_{xx}<0$: local max\n- $D<0$: saddle point\n- $D=0$: inconclusive"},
+{cat:"Calculus 3", front:"Lagrange multipliers", back:"To extremise $f(x,y)$ subject to $g(x,y)=0$:\n$$\\nabla f = \\lambda\\nabla g\\quad\\text{and}\\quad g=0$$Generalises to multiple constraints."},
+{cat:"Calculus 3", front:"Chain rule — multivariable", back:"If $z=f(x,y)$, $x=x(t)$, $y=y(t)$:\n$$\\frac{dz}{dt}=\\frac{\\partial f}{\\partial x}\\frac{dx}{dt}+\\frac{\\partial f}{\\partial y}\\frac{dy}{dt}$$"},
+{cat:"Calculus 3", front:"Jacobian", back:"$$J=\\frac{\\partial(x,y)}{\\partial(u,v)}=\\begin{vmatrix}x_u&x_v\\\\y_u&y_v\\end{vmatrix}$$Change of variables: $\\displaystyle\\iint f\\,dA=\\iint f\\,|J|\\,du\\,dv$"},
+{cat:"Calculus 3", front:"Polar coordinates — Jacobian", back:"$$x=r\\cos\\theta,\\quad y=r\\sin\\theta,\\quad dA=r\\,dr\\,d\\theta$$"},
+{cat:"Calculus 3", front:"Cylindrical coordinates", back:"$$x=r\\cos\\theta,\\quad y=r\\sin\\theta,\\quad z=z$$$$dV=r\\,dr\\,d\\theta\\,dz$$"},
+{cat:"Calculus 3", front:"Spherical coordinates", back:"$$x=\\rho\\sin\\phi\\cos\\theta,\\quad y=\\rho\\sin\\phi\\sin\\theta,\\quad z=\\rho\\cos\\phi$$$$dV=\\rho^2\\sin\\phi\\,d\\rho\\,d\\phi\\,d\\theta$$($\\phi$ = angle from $z$-axis, $\\theta$ = azimuthal)"},
+{cat:"Calculus 3", front:"Line integral of a vector field", back:"$$\\int_C\\mathbf{F}\\cdot d\\mathbf{r}=\\int_a^b\\mathbf{F}(\\mathbf{r}(t))\\cdot\\mathbf{r}'(t)\\,dt$$"},
+{cat:"Calculus 3", front:"Conservative field — test and potential", back:"$\\mathbf{F}$ is conservative on a simply connected domain $\\iff$ $\\nabla\\times\\mathbf{F}=\\mathbf{0}$\n$\\iff$ $\\mathbf{F}=\\nabla f$ for some $f$.\nThen $\\displaystyle\\int_C\\mathbf{F}\\cdot d\\mathbf{r}=f(B)-f(A)$."},
+{cat:"Calculus 3", front:"Green's theorem", back:"$$\\oint_C P\\,dx+Q\\,dy = \\iint_D\\left(\\frac{\\partial Q}{\\partial x}-\\frac{\\partial P}{\\partial y}\\right)dA$$($C$ positively oriented, $D$ the enclosed region)"},
+{cat:"Calculus 3", front:"Stokes' theorem", back:"$$\\oint_C\\mathbf{F}\\cdot d\\mathbf{r}=\\iint_S(\\nabla\\times\\mathbf{F})\\cdot d\\mathbf{S}$$($C$ = boundary of surface $S$, orientation by right-hand rule)"},
+{cat:"Calculus 3", front:"Divergence theorem (Gauss)", back:"$$\\oiint_S\\mathbf{F}\\cdot d\\mathbf{S}=\\iiint_V(\\nabla\\cdot\\mathbf{F})\\,dV$$($S$ = closed outward-oriented surface bounding volume $V$)"},
+{cat:"Calculus 3", front:"Surface integral (scalar)", back:"$$\\iint_S f\\,dS=\\iint_D f(\\mathbf{r}(u,v))\\,|\\mathbf{r}_u\\times\\mathbf{r}_v|\\,du\\,dv$$"},
+{cat:"Calculus 3", front:"Flux integral (vector)", back:"$$\\iint_S\\mathbf{F}\\cdot d\\mathbf{S}=\\iint_D\\mathbf{F}\\cdot(\\mathbf{r}_u\\times\\mathbf{r}_v)\\,du\\,dv$$"},
+{cat:"Calculus 3", front:"Arc length — vector curve", back:"$$L=\\int_a^b|\\mathbf{r}'(t)|\\,dt\\qquad s(t)=\\int_a^t|\\mathbf{r}'(\\tau)|\\,d\\tau$$"},
+{cat:"Calculus 3", front:"Curvature", back:"$$\\kappa=\\frac{|\\mathbf{r}'\\times\\mathbf{r}''|}{|\\mathbf{r}'|^3}$$"},
+{cat:"Calculus 3", front:"TNB frame", back:"$$\\mathbf{T}=\\frac{\\mathbf{r}'}{|\\mathbf{r}'|}\\qquad\\mathbf{N}=\\frac{\\mathbf{T}'}{|\\mathbf{T}'|}\\qquad\\mathbf{B}=\\mathbf{T}\\times\\mathbf{N}$$"},
+
+// ══════════════════════════════════════════════════════════════
+// LINEAR ALGEBRA
+// ══════════════════════════════════════════════════════════════
+{cat:"Linear Algebra", front:"Matrix multiplication — entry formula", back:"$$(AB)_{ij}=\\sum_k A_{ik}B_{kj}$$Not commutative: $AB\\ne BA$ in general."},
+{cat:"Linear Algebra", front:"Transpose rules", back:"$$(AB)^T=B^TA^T\\qquad(A^T)^T=A$$$$\\text{tr}(A)=\\text{tr}(A^T)\\qquad\\text{rank}(A)=\\text{rank}(A^T)$$"},
+{cat:"Linear Algebra", front:"Inverse rules", back:"$$(AB)^{-1}=B^{-1}A^{-1}\\qquad(A^T)^{-1}=(A^{-1})^T$$$$A^{-1}=\\frac{1}{\\det A}\\operatorname{adj}(A)$$"},
+{cat:"Linear Algebra", front:"Determinant — key properties", back:"$$\\det(AB)=\\det A\\det B\\qquad\\det(A^T)=\\det A$$$$\\det(kA)=k^n\\det A\\;\\text{($n\\times n$)}\\qquad\\det(A^{-1})=\\frac{1}{\\det A}$$Row swap negates det; scaling a row by $k$ scales det by $k$."},
+{cat:"Linear Algebra", front:"Determinant — 2×2", back:"$$\\det\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}=ad-bc$$"},
+{cat:"Linear Algebra", front:"Eigenvalue equation", back:"$$A\\mathbf{v}=\\lambda\\mathbf{v}\\iff (A-\\lambda I)\\mathbf{v}=\\mathbf{0}$$Find $\\lambda$: solve $\\det(A-\\lambda I)=0$ (characteristic polynomial)."},
+{cat:"Linear Algebra", front:"Eigenvalues — trace and determinant", back:"$$\\operatorname{tr}(A)=\\sum_i\\lambda_i\\qquad\\det(A)=\\prod_i\\lambda_i$$For $2\\times 2$: $\\lambda^2-\\operatorname{tr}(A)\\lambda+\\det(A)=0$."},
+{cat:"Linear Algebra", front:"Diagonalisation", back:"If $A$ has $n$ linearly independent eigenvectors (columns of $P$):\n$$A=PDP^{-1}$$where $D=\\operatorname{diag}(\\lambda_1,\\ldots,\\lambda_n)$.\n$$A^k=PD^kP^{-1}$$"},
+{cat:"Linear Algebra", front:"Spectral theorem (symmetric matrices)", back:"Every real symmetric $A=A^T$ is orthogonally diagonalisable:\n$$A=Q\\Lambda Q^T$$where $Q$ is orthogonal ($Q^{-1}=Q^T$) and $\\Lambda$ is diagonal.\nAll eigenvalues real; eigenvectors for distinct eigenvalues orthogonal."},
+{cat:"Linear Algebra", front:"Orthogonal matrix", back:"$Q$ orthogonal: $Q^TQ=QQ^T=I$, i.e. $Q^{-1}=Q^T$.\nColumns (and rows) are orthonormal.\n$\\det Q=\\pm 1$; preserves lengths and angles."},
+{cat:"Linear Algebra", front:"Gram–Schmidt process", back:"Given $\\{\\mathbf{v}_1,\\ldots,\\mathbf{v}_k\\}$, produce orthonormal $\\{\\mathbf{q}_1,\\ldots,\\mathbf{q}_k\\}$:\n$$\\mathbf{u}_j=\\mathbf{v}_j-\\sum_{i<j}\\frac{\\mathbf{v}_j\\cdot\\mathbf{u}_i}{\\mathbf{u}_i\\cdot\\mathbf{u}_i}\\mathbf{u}_i\\qquad\\mathbf{q}_j=\\frac{\\mathbf{u}_j}{|\\mathbf{u}_j|}$$"},
+{cat:"Linear Algebra", front:"QR decomposition", back:"$$A=QR$$where $Q$ has orthonormal columns and $R$ is upper-triangular.\nObtained via Gram–Schmidt. Used for least squares and eigenvalue algorithms."},
+{cat:"Linear Algebra", front:"Singular Value Decomposition (SVD)", back:"Every $m\\times n$ matrix:\n$$A=U\\Sigma V^T$$- $U$: $m\\times m$ orthogonal (left singular vectors = eigenvectors of $AA^T$)\n- $V$: $n\\times n$ orthogonal (right singular vectors = eigenvectors of $A^TA$)\n- $\\Sigma$: diagonal, entries $\\sigma_1\\ge\\cdots\\ge 0$"},
+{cat:"Linear Algebra", front:"SVD — singular values", back:"$$\\sigma_i=\\sqrt{\\lambda_i(A^TA)}$$$$A^TAV=V\\Sigma^T\\Sigma\\qquad AA^TU=U\\Sigma\\Sigma^T$$"},
+{cat:"Linear Algebra", front:"SVD — rank and best rank-k approximation", back:"$$\\operatorname{rank}(A)=\\text{number of nonzero }\\sigma_i$$Best rank-$k$ approximation (Eckart–Young):\n$$A_k=\\sum_{i=1}^k\\sigma_i\\mathbf{u}_i\\mathbf{v}_i^T$$"},
+{cat:"Linear Algebra", front:"Rank–Nullity theorem", back:"$$\\operatorname{rank}(A)+\\operatorname{nullity}(A)=n$$where $n$ = number of columns."},
+{cat:"Linear Algebra", front:"Four fundamental subspaces", back:"- $\\operatorname{col}(A)\\subseteq\\mathbb{R}^m$: column space\n- $\\operatorname{null}(A)\\subseteq\\mathbb{R}^n$: null space\n- $\\operatorname{col}(A^T)\\subseteq\\mathbb{R}^n$: row space\n- $\\operatorname{null}(A^T)\\subseteq\\mathbb{R}^m$: left null space\n$\\operatorname{col}(A)\\perp\\operatorname{null}(A^T)$ and $\\operatorname{col}(A^T)\\perp\\operatorname{null}(A)$."},
+{cat:"Linear Algebra", front:"Orthogonal projection", back:"Projection of $\\mathbf{b}$ onto $\\operatorname{col}(A)$:\n$$\\hat{\\mathbf{b}}=A(A^TA)^{-1}A^T\\mathbf{b}=P\\mathbf{b}$$Projection matrix $P$ satisfies $P^2=P$ and $P^T=P$."},
+{cat:"Linear Algebra", front:"Least squares — normal equations", back:"Best approximate solution to $A\\mathbf{x}=\\mathbf{b}$:\n$$A^TA\\hat{\\mathbf{x}}=A^T\\mathbf{b}$$Minimises $\\|A\\mathbf{x}-\\mathbf{b}\\|^2$."},
+{cat:"Linear Algebra", front:"Positive definite matrix", back:"$A$ is positive definite iff any of:\n1. All eigenvalues $>0$\n2. $\\mathbf{x}^TA\\mathbf{x}>0$ for all $\\mathbf{x}\\ne\\mathbf{0}$\n3. All leading principal minors $>0$ (Sylvester's criterion)\n4. $A=R^TR$ for invertible $R$"},
+{cat:"Linear Algebra", front:"Change of basis", back:"If $P$ = change-of-basis matrix from $B'$ to $B$:\n$$[\\mathbf{v}]_B = P[\\mathbf{v}]_{B'}\\qquad[\\mathbf{v}]_{B'}=P^{-1}[\\mathbf{v}]_B$$Matrix of linear map $T$ in new basis: $[T]_{B'}=P^{-1}[T]_B P$"},
+{cat:"Linear Algebra", front:"LU decomposition", back:"$$A=LU$$where $L$ is lower-triangular (1s on diagonal), $U$ is upper-triangular.\nWith partial pivoting: $PA=LU$.\nSolve $A\\mathbf{x}=\\mathbf{b}$ via forward then back substitution."},
+{cat:"Linear Algebra", front:"Inner product and orthogonality", back:"$$\\langle\\mathbf{u},\\mathbf{v}\\rangle=\\mathbf{u}^T\\mathbf{v}=\\sum u_iv_i\\qquad\\|\\mathbf{u}\\|=\\sqrt{\\mathbf{u}^T\\mathbf{u}}$$$$\\cos\\theta=\\frac{\\mathbf{u}\\cdot\\mathbf{v}}{\\|\\mathbf{u}\\|\\|\\mathbf{v}\\|}\\qquad\\text{orthogonal}: \\mathbf{u}\\cdot\\mathbf{v}=0$$"},
+{cat:"Linear Algebra", front:"Cauchy–Schwarz inequality", back:"$$|\\langle\\mathbf{u},\\mathbf{v}\\rangle|\\le\\|\\mathbf{u}\\|\\,\\|\\mathbf{v}\\|$$Equality iff $\\mathbf{u}$ and $\\mathbf{v}$ are parallel (linearly dependent)."},
+
+];
+
+// ─── APP STATE ────────────────────────────────────────────────
+let deck = [], idx = 0, isFlipped = false, gotIt = new Set(), activeCategory = "All";
+
+function renderLatex(el) {
+  renderMathInElement(el, {
+    delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],
+    throwOnError:false, strict:false
+  });
+}
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+function buildDeck() {
+  deck = activeCategory==="All" ? [...ALL_CARDS] : ALL_CARDS.filter(c=>c.cat===activeCategory);
+  idx=0; isFlipped=false;
+  document.getElementById("card").classList.remove("flipped");
+  updateCard();
+}
+function updateCard() {
+  const ftext=document.getElementById("front-text"), btext=document.getElementById("back-text"),
+        fcat=document.getElementById("front-category"), counter=document.getElementById("card-counter"),
+        progress=document.getElementById("progress-bar"), stats=document.getElementById("stats"),
+        empty=document.getElementById("empty-msg"), scene=document.getElementById("card-scene"),
+        nav=document.getElementById("nav"), resultBtns=document.getElementById("result-btns");
+  isFlipped=false;
+  document.getElementById("card").classList.remove("flipped");
+  resultBtns.classList.remove("visible");
+  if(!deck.length){
+    scene.style.display="none"; nav.style.display="none"; empty.style.display="block";
+    counter.textContent=""; stats.textContent="0 / 0"; progress.style.width="0%"; return;
+  }
+  scene.style.display="block"; nav.style.display="flex"; empty.style.display="none";
+  const card=deck[idx];
+  fcat.textContent=card.cat; ftext.textContent=card.front; btext.textContent=card.back;
+  renderLatex(ftext); renderLatex(btext);
+  counter.textContent=`Card ${idx+1} of ${deck.length}`;
+  progress.style.width=(deck.length>1?(idx/(deck.length-1))*100:100)+"%";
+  stats.textContent=`${gotIt.size} / ${deck.length} done`;
+}
+
+document.getElementById("card-scene").addEventListener("click",()=>{
+  if(!deck.length)return;
+  isFlipped=!isFlipped;
+  document.getElementById("card").classList.toggle("flipped",isFlipped);
+  document.getElementById("result-btns").classList.toggle("visible",isFlipped);
+});
+document.getElementById("btn-prev").addEventListener("click",()=>{ if(!deck.length)return; idx=(idx-1+deck.length)%deck.length; updateCard(); });
+document.getElementById("btn-next").addEventListener("click",()=>{ if(!deck.length)return; idx=(idx+1)%deck.length; updateCard(); });
+document.getElementById("btn-shuffle").addEventListener("click",()=>{ shuffle(deck); idx=0; gotIt.clear(); updateCard(); });
+document.getElementById("btn-got-it").addEventListener("click",()=>{ gotIt.add(deck[idx].front); idx=(idx+1)%deck.length; updateCard(); });
+document.getElementById("btn-again").addEventListener("click",()=>{ const c=deck.splice(idx,1)[0]; deck.push(c); if(idx>=deck.length)idx=0; updateCard(); });
+
+document.querySelectorAll(".filter-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active"); activeCategory=btn.dataset.cat; gotIt.clear(); buildDeck();
+  });
+});
+document.addEventListener("keydown",e=>{
+  if(e.key===" "||e.key==="Enter"){document.getElementById("card-scene").click();e.preventDefault();}
+  else if(e.key==="ArrowRight")document.getElementById("btn-next").click();
+  else if(e.key==="ArrowLeft")document.getElementById("btn-prev").click();
+  else if((e.key==="g"||e.key==="G")&&isFlipped)document.getElementById("btn-got-it").click();
+  else if((e.key==="a"||e.key==="A")&&isFlipped)document.getElementById("btn-again").click();
+});
+
+buildDeck();
+</script>
+</body>
+</html>
